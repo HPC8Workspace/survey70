@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สำรวจตรวจสุขภาพ ศอ.8</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical, friendly — a staff memo you can answer in two minutes
+   IDEA: the clinic's appointment card — pick your name, pick your day
+   PICTURE: the form itself, with a two-week date strip as its header
+   COLOUR and TYPE: white, deep clinic teal, one warm orange accent; IBM Plex Sans Thai
+   LAYOUT: one calm column, step by step, Back/Next always at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10161b);--panel:light-dark(#f1f5f7,#18212a);--ink:light-dark(#13222c,#e7edf1);--mute:light-dark(#566874,#9db0bc);--brand:light-dark(#0b5d6b,#58c3d3);--brand-ink:light-dark(#ffffff,#0b1c22);--acc:light-dark(#d9480f,#ff9356);--line:light-dark(#d9e2e7,#2a3640);--ok:light-dark(#2b7a3d,#6fd28a);--bad:light-dark(#c0322b,#ff7b72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--brand);color:var(--brand-ink);padding:22px max(5vw,16px) 26px}
+.top .in{max-width:720px;margin:0 auto}
+.top h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:0 0 6px;text-wrap:balance;font-weight:700}
+.top p{margin:0;opacity:.9}
+.toprow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.ghost{flex:none;background:transparent;border:1.5px solid currentColor;border-radius:999px;padding:8px 14px;min-height:44px;white-space:nowrap;color:inherit}
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:16px}
+.strip .wk{grid-column:1/-1;font-size:13px;opacity:.85;margin-top:4px}
+.strip span{background:color-mix(in srgb,var(--brand-ink) 14%,transparent);border-radius:10px;padding:6px 4px;text-align:center;font-size:13px;line-height:1.3}
+.strip b{display:block;font-size:20px}
+</style>
+<header class="top">
+  <div class="in">
+    <div class="toprow">
+      <div>
+        <h1>สำรวจวันตรวจสุขภาพประจำปี</h1>
+        <p>เจ้าหน้าที่ศูนย์อนามัยที่ 8 อุดรธานี · มกราคม 2570</p>
+      </div>
+      <button class="ghost" data-act="info" data-tab="gov">ค่าตรวจ</button>
+    </div>
+    <div class="strip" id="strip"></div>
+  </div>
+</header>
+
+<style>
+main{max-width:720px;margin:0 auto;padding:20px max(4vw,14px) 40px}
+.prog{height:6px;background:var(--panel);border-radius:9px;overflow:hidden;margin-bottom:6px}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.stepno{font-size:13px;color:var(--mute);margin-bottom:14px}
+h2{font-size:24px;line-height:1.25;margin:0 0 6px}
+.hint{color:var(--mute);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.opt{display:block;width:100%;text-align:left;background:var(--panel);border:2px solid transparent;border-radius:14px;padding:12px 14px;min-height:52px}
+.opt small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
+.opt.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--bg))}
+.list{display:grid;gap:8px}
+.field{margin-bottom:16px}
+.field label{display:block;font-weight:600;margin-bottom:6px}
+.field input,.field textarea{width:100%;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+.field textarea{min-height:90px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg .opt{width:auto;flex:1 1 130px;text-align:center}
+.msg{color:var(--bad);min-height:24px;margin:8px 0;font-size:15px}
+.note{background:var(--panel);border-radius:12px;padding:12px 14px;font-size:15px;margin:12px 0}
+.note.warm{border-left:4px solid var(--acc)}
+.link{background:none;border:0;color:var(--brand);text-decoration:underline;padding:4px 0;min-height:32px}
+.days{width:100%;border-collapse:collapse}
+.days td{padding:6px 0;border-bottom:1px solid var(--line)}
+.days td:last-child{text-align:right}
+.mini{display:inline-flex;gap:6px}
+.mini button{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 12px;min-height:40px;font-size:15px}
+.mini button.y{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.mini button.n{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--panel);margin-bottom:6px}
+.chk input{width:22px;height:22px;margin-top:3px;flex:none}
+.chk span{flex:1}
+.chk em{font-style:normal;white-space:nowrap;color:var(--mute)}
+.rev{width:100%;border-collapse:collapse;margin-bottom:12px}
+.rev th{text-align:left;color:var(--mute);font-weight:500;padding:8px 10px 8px 0;vertical-align:top;width:34%}
+.rev td{padding:8px 0;border-bottom:1px solid var(--line)}
+.nav{display:flex;gap:10px;margin-top:20px;position:sticky;bottom:0;background:var(--bg);padding:12px 0}
+.btn{flex:1;min-height:50px;border-radius:14px;border:0;font-weight:600;font-size:17px}
+.btn.pri{background:var(--brand);color:var(--brand-ink)}
+.btn.sec{background:var(--panel);color:var(--ink);flex:0 0 32%}
+.btn.sec:only-child{flex:1}
+.btn:disabled{opacity:.5;cursor:wait}
+foot{display:block;text-align:center;color:var(--mute);font-size:13px;padding:10px 0 30px}
+</style>
+<main>
+  <div id="app"></div>
+</main>
+<foot><button class="link" data-act="admin">หลังบ้าน (ผู้รับผิดชอบ)</button></foot>
+
+<style>
+.drawer{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20}
+.drawer.open{display:block}
+.sheet{position:absolute;inset:auto 0 0 0;max-height:88vh;background:var(--bg);border-radius:20px 20px 0 0;display:flex;flex-direction:column;max-width:820px;margin:0 auto}
+.sheet .hd{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 6px}
+.sheet .hd h3{margin:0;font-size:20px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 16px 10px;border-bottom:1px solid var(--line)}
+.tabs button{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;min-height:40px;font-size:15px}
+.tabs button.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.body{overflow-y:auto;padding:12px 16px 28px}
+.pt{width:100%;border-collapse:collapse;font-size:15px}
+.pt th,.pt td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.pt th{color:var(--mute);font-weight:500;font-size:13px}
+.pt td.n{text-align:right;white-space:nowrap}
+.pt tr.sum td{font-weight:700}
+.x{border:0;background:var(--panel);border-radius:999px;width:44px;height:44px;font-size:22px}
+</style>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="ข้อมูลค่าตรวจ">
+  <div class="sheet">
+    <div class="hd"><h3>รายการตรวจและค่าใช้จ่าย</h3><button class="x" data-act="close" aria-label="ปิด">×</button></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="body" id="tabbody"></div>
+  </div>
+</div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0 18px}
+.kpi{background:var(--panel);border-radius:14px;padding:12px}
+.kpi b{display:block;font-size:30px;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mute)}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;margin:6px 0;font-size:15px}
+.bar .tr{position:relative;height:22px;background:var(--panel);border-radius:6px}
+.bar .tr i{position:absolute;inset:0 auto 0 0;background:var(--brand);border-radius:6px}
+.bar .tr u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--acc)}
+.bar em{font-style:normal;text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.at{border-collapse:collapse;font-size:14px;min-width:760px}
+.at th,.at td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.miss{columns:2 220px;font-size:15px}
+.miss div{break-inside:avoid;margin-bottom:10px}
+</style>
+
+<script src="config.js"></script>
+<script>
+{
+let ROSTER = [];  // โหลดจากแท็บ Roster ใน Google Sheet
+const SELF = 'ระบุเอง';
+let GROUPS = [];
+const MIN = 50;
+const DATES = [['จ.', 11], ['อ.', 12], ['พ.', 13], ['พฤ.', 14], ['ศ.', 15], ['จ.', 18], ['อ.', 19], ['พ.', 20], ['พฤ.', 21], ['ศ.', 22]]
+  .map(([d, n], i) => ({ d, n, w: i < 5 ? 1 : 2, label: d + ' ' + n + ' ม.ค. 70' }));
+const RIGHTS = [
+  { k: 'gov', t: 'ข้าราชการ', d: 'เบิกค่าตรวจตามสิทธิกรมบัญชีกลาง', tab: 'gov', elig: 1 },
+  { k: 'emp', t: 'ลูกจ้าง/พนักงาน (ชำระเงินเอง)', d: 'โปรแกรมชุดมาตรฐาน ปรับเพิ่ม/ลดรายการได้', tab: 'gen', elig: 1 },
+  { k: 'sso', t: 'ประกันสังคม', d: 'ตรวจตามชุดสิทธิผู้ประกันตน · ไม่นับรวมขั้นต่ำ 50 คน', tab: 'sso', elig: 0 }
+];
+const WHEN = [
+  { k: 'w1', t: 'สัปดาห์ที่ 1 วันใดก็ได้', d: '11–15 ม.ค. 70' },
+  { k: 'w2', t: 'สัปดาห์ที่ 2 วันใดก็ได้', d: '18–22 ม.ค. 70' },
+  { k: 'wb', t: 'ได้ทั้ง 2 สัปดาห์', d: 'วันใดก็ได้' },
+  { k: 'pick', t: 'ขอระบุวันเอง', d: 'เลือกสะดวก/ไม่สะดวกรายวัน' }
+];
+// [ชื่อ, ราคา, เพศ(F/M/''), ตรวจที่โรงพยาบาล]
+const EXTRAS = [
+  ['คลื่นไฟฟ้าหัวใจ (EKG)', 200, '', 1], ['ความหนาแน่นกระดูก (BMD)', 2000, '', 1], ['แมมโมแกรม (Mammography)', 2400, 'F', 1],
+  ['อัลตราซาวด์ช่องท้องส่วนบน', 800, '', 1], ['อัลตราซาวด์ช่องท้องส่วนล่าง', 800, '', 1], ['สมรรถภาพการมองเห็น (VA)', 30, '', 1],
+  ['ตาบอดสี', 50, '', 1], ['การได้ยิน (Audiogram)', 150, '', 1], ['ไวรัสตับอักเสบบี (HBsAg)', 130, ''], ['ภูมิต้านทานตับอักเสบบี (Anti HBs)', 150, ''],
+  ['ไวรัสตับอักเสบซี (Anti HCV)', 300, ''], ['ไวรัสเอดส์ (Anti HIV)', 120, ''], ['ไวรัสตับอักเสบเอ (Anti HAV IgM)', 400, ''], ['มาลาเรีย', 50, ''],
+  ['ซิฟิลิส (VDRL)', 50, ''], ['ไขมันดี (HDL)', 100, ''], ['ไขมันไม่ดี (LDL)', 150, ''], ['ไทรอยด์ T3', 150, ''], ['ไทรอยด์ Free T4', 150, ''],
+  ['ไทรอยด์ TSH', 170, ''], ['สารตะกั่วในเลือด', 400, ''], ['สารปรอท', 380, ''], ['สารเสพติด: ยาบ้า', 100, ''], ['สารเสพติด: กัญชา', 145, ''],
+  ['สารเสพติด: มอร์ฟีน', 140, ''], ['โคลีนเอสเทอเรส', 200, ''], ['หมู่เลือด ABO', 160, ''], ['หมู่เลือด Rh', 90, ''], ['การตั้งครรภ์', 70, 'F'],
+  ['มะเร็งกระเพาะ/ลำไส้ (CEA)', 280, ''], ['มะเร็งตับ (AFP)', 250, ''], ['มะเร็งต่อมลูกหมาก (PSA)', 300, 'M'], ['มะเร็งตับอ่อน/ท่อน้ำดี (CA 19-9)', 550, ''],
+  ['มะเร็งรังไข่ (CA125)', 550, 'F'], ['มะเร็งเต้านม (CA153)', 720, ''], ['มะเร็งปากมดลูก PAP Smear', 100, 'F'], ['มะเร็งปากมดลูก E-Prep Plus', 550, 'F'],
+  ['มะเร็งปากมดลูก E-Prep Plus HPV DNA 16/18', 1600, 'F']
+];
+
+// ---------- ข้อมูลค่าตรวจ ----------
+const TABS = [
+  { k: 'gov', t: 'ข้าราชการ', html: () => `
+    <p class="hint">ตามระเบียบการเบิกจ่ายเงินสวัสดิการค่ารักษาพยาบาล กรมบัญชีกลาง (ว0177 ลงวันที่ 24 พ.ย. 2549)</p>
+    <h4>อายุต่ำกว่า 35 ปี</h4>${tbl([['ตรวจร่างกายทั่วไป', 'รวมในชุด'], ['เอกซเรย์ปอด', 170], ['ความสมบูรณ์เม็ดเลือด (CBC)', 90], ['ตรวจปัสสาวะ', 50], ['ตรวจอุจจาระ', 40], ['อุจจาระ Occult blood', 30], ['รวม', 380, 1], ['คัดกรองมะเร็งปากมดลูก (เฉพาะสตรี)', 100], ['รวมสำหรับสตรี', 480, 1]])}
+    <h4>อายุ 35 ปีขึ้นไป</h4>${tbl([['รายการชุดอายุต่ำกว่า 35 ปี', 380], ['น้ำตาลในเลือด (FBS)', 40], ['การทำงานของไต (BUN / Creatinine)', '50 / 50'], ['กรดยูริค', 60], ['การทำงานของตับ (AST / ALT / ALP)', '50 / 50 / 50'], ['ไขมัน (Cholesterol / Triglyceride)', '60 / 60'], ['รวม', 850, 1], ['คัดกรองมะเร็งปากมดลูก (เฉพาะสตรี)', 100], ['รวมสำหรับสตรี', 950, 1]])}
+    <div class="note">ติดต่อแผนกคลินิกตรวจสุขภาพ (พ.ต.หญิงช่อลัดดา เปรื่องค้า) โทร. 042-342777 ต่อ 27508, 27445</div>` },
+  { k: 'sso', t: 'ประกันสังคม', html: () => `
+    <p class="hint">ชุดตรวจสุขภาพประจำปีผู้ประกันตน (Krungthai Digital Health Platform)</p>
+    <table class="pt"><thead><tr><th>รายการ</th><th>อายุ / ความถี่</th><th style="text-align:right">บาท</th></tr></thead><tbody>
+    ${[['ความสมบูรณ์เม็ดเลือด (CBC)', '15–34 ปี 1 ครั้ง · 35 ปีขึ้นไป ปีละครั้ง', 65], ['น้ำตาลในเลือด (FBS)*', '35 ปีขึ้นไป ปีละครั้ง', 40], ['ไขมัน (Total Chol + HDL)*', '20–34 ปี ทุก 5 ปี · 35 ปีขึ้นไป ปีละครั้ง', 160], ['ไวรัสตับอักเสบบี (HBsAg)', 'เกิดก่อน พ.ศ. 2535 · 1 ครั้ง', 50], ['การทำงานของไต (Creatinine, eGFR)*', '36 ปีขึ้นไป ปีละครั้ง', 50], ['เอกซเรย์ทรวงอก', '15 ปีขึ้นไป ทุก 3 ปี', 170], ['ตรวจปัสสาวะ', '35 ปีขึ้นไป ปีละครั้ง', 50], ['อุจจาระคัดกรองมะเร็งลำไส้ (FOB)', '50 ปีขึ้นไป ปีละครั้ง', 60], ['มะเร็งปากมดลูก (PAP Smear)', '30 ปีขึ้นไป ทุก 3 ปี', 250], ['HPV DNA 14 สายพันธุ์', '30 ปีขึ้นไป ทุก 5 ปี · จ่ายส่วนเกิน 1,180 บาท', 420]]
+      .map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${fmt(r[2])}</td></tr>`).join('')}</tbody></table>
+    <div class="note warm">* ผู้ที่แพทย์วินิจฉัยโรคนั้นแล้ว (เบาหวาน ไขมันในเลือดสูง ไตวาย) จะไม่ได้ตรวจรายการที่มีดอกจัน</div>` },
+  { k: 'gen', t: 'ชำระเงินเอง', html: () => `
+    <p class="hint">โปรแกรมชุดมาตรฐาน 1 · <b>ชาย 2,930 บาท · หญิง 2,760 บาท</b> · เพิ่มหรือลดรายการได้</p>
+    ${tbl([['ตรวจร่างกายทั่วไป', 'ฟรี'], ['เอกซเรย์ปอด', 170], ['คลื่นไฟฟ้าหัวใจ (EKG)', 200], ['ความสมบูรณ์เม็ดเลือด (CBC)', 90], ['น้ำตาลในเลือด (FBS)', 40], ['การทำงานของไต (BUN, Cr)', 100], ['กรดยูริค', 60], ['ไขมัน (Chol / TG / HDL / LDL)', '60 / 60 / 100 / 150'], ['การทำงานของตับ (AST / ALT / ALP)', '50 / 50 / 50'], ['ตับอักเสบบี (HBsAg / Anti HBs)', '130 / 150'], ['ตับอักเสบซี (Anti HCV)', 300], ['มะเร็งลำไส้ (CEA)', 280], ['มะเร็งตับ (AFP)', 250], ['มะเร็งต่อมลูกหมาก (PSA) เฉพาะชาย', 300], ['มะเร็งปากมดลูก เฉพาะหญิง (Cy-Prep HPV / E-Prep / PAP)', '1,600 / 550 / 100'], ['ตรวจปัสสาวะ', 50], ['ตรวจอุจจาระ', 70], ['หมู่เลือด (ABO / Rh)', '160 / 90']])}` },
+  { k: 'extra', t: 'ตรวจเพิ่ม', html: () => `
+    <p class="hint">ชำระเงินเอง ข้าราชการเบิกคืนไม่ได้ · รายการที่มี ★ ต้องไปตรวจที่โรงพยาบาล</p>
+    ${tbl(EXTRAS.map(e => [e[0] + (e[2] === 'F' ? ' (สตรี)' : e[2] === 'M' ? ' (บุรุษ)' : '') + (e[3] ? ' ★' : ''), e[1]]))}` },
+  { k: 'prep', t: 'การเตรียมตัว', html: () => `<ol>
+    <li><b>นอนหลับให้เพียงพอ</b> 6–8 ชั่วโมง เพราะการพักผ่อนไม่พอมีผลต่อความดันโลหิตและการเต้นของหัวใจ</li>
+    <li><b>งดอาหารและเครื่องดื่ม</b> ผู้ที่อายุมากกว่า 35 ปี งด 8–10 ชั่วโมง (หลังเจาะเลือดรับประทานได้ตามปกติ) · งดแอลกอฮอล์ และหลีกเลี่ยงอาหาร/เครื่องดื่มรสหวาน อย่างน้อย 24 ชั่วโมง</li>
+    <li><b>สวมเสื้อผ้าสะดวก</b> เอื้อต่อการเจาะเลือดที่แขนและเปลี่ยนชุดเอกซเรย์</li>
+    <li><b>สุภาพสตรี</b> ไม่ควรตรวจช่วงก่อนมีประจำเดือนและหลังมีประจำเดือน 7 วัน เพราะอาจมีเลือดปนในปัสสาวะ</li>
+    <li><b>มีโรคประจำตัว</b> นำประวัติสุขภาพและยาที่รับประทานประจำมาให้แพทย์ดู</li></ol>` }
+];
+function tbl(rows) {
+  return `<table class="pt"><thead><tr><th>รายการ</th><th style="text-align:right">บาท</th></tr></thead><tbody>${rows.map(r => `<tr class="${r[2] ? 'sum' : ''}"><td>${r[0]}</td><td class="n">${fmt(r[1])}</td></tr>`).join('')}</tbody></table>`;
+}
+function fmt(v) { return typeof v === 'number' ? v.toLocaleString('th-TH') : v; }
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+// ---------- สถานะ ----------
+const blank = () => ({ consent: false, g: '', gx: '', n: '', p: '', manual: false, q: '', id: '', sex: '', age: '', ph: '', right: '', want: '', when: '', days: {}, ex: [], note: '' });
+let s = blank(), step = 0, view = 'form', err = '', busy = false, adminRows = null, adminPw = '';
+const API = String(window.HC_API || '').trim();
+const live = /^https:\/\/script\.google\.com\//.test(API);
+function api(action, data) {
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action }, data)) })
+    .then(r => r.json())
+    .then(j => { if (!j.ok) throw new Error(j.error || 'เกิดข้อผิดพลาด'); return j.data; });
+}
+const $ = id => document.getElementById(id);
+
+function flow() {
+  const f = ['intro', 'group', 'name', 'me', 'right', 'want'];
+  if (s.want === 'yes') f.push('when', 'extra');
+  f.push('review');
+  return f;
+}
+function thaiId(id) {
+  if (!/^\d{13}$/.test(id)) return false;
+  let t = 0; for (let i = 0; i < 12; i++) t += +id[i] * (13 - i);
+  return (11 - t % 11) % 10 === +id[12];
+}
+function guessSex(n) { return /^นาย/.test(n) ? 'ชาย' : /^นาง/.test(n) ? 'หญิง' : ''; }
+function avail() {
+  if (s.want !== 'yes') return [];
+  return DATES.filter((d, i) => s.when === 'wb' || (s.when === 'w1' && d.w === 1) || (s.when === 'w2' && d.w === 2) || (s.when === 'pick' && s.days[i] === 'y')).map(d => d.label);
+}
+function grp() { return s.g === SELF ? s.gx.trim() : s.g; }
+function exTotal() { return s.ex.reduce((a, n) => a + (EXTRAS.find(e => e[0] === n)?.[1] || 0), 0); }
+function estimate() {
+  const f = s.sex === 'หญิง', old = s.age === '35 ปีขึ้นไป';
+  if (s.right === 'gov') return `ชุดตรวจตามสิทธิข้าราชการ <b>${fmt((old ? 850 : 380) + (f ? 100 : 0))} บาท</b>${f ? ' (รวมคัดกรองมะเร็งปากมดลูก)' : ''} เบิกได้ตามระเบียบกรมบัญชีกลาง`;
+  if (s.right === 'emp') return `โปรแกรมชุดมาตรฐาน 1 <b>${f ? '2,760' : '2,930'} บาท</b> ชำระเอง ปรับเพิ่ม/ลดรายการได้`;
+  if (s.right === 'sso') return 'ตรวจตามชุดสิทธิประกันสังคม รายการขึ้นกับอายุ · ไม่นับรวมในขั้นต่ำ 50 คน';
+  return '';
+}
+const opt = (field, val, t, d) => `<button class="opt ${s[field] === val ? 'on' : ''}" data-pick="${field}" data-val="${esc(val)}">${esc(t)}${d ? `<small>${esc(d)}</small>` : ''}</button>`;
+
+// ---------- หน้าแต่ละขั้น ----------
+const STEPS = {
+  intro: { t: 'ก่อนเริ่ม', html: () => `
+    <h2>ช่วยเลือกวันตรวจสุขภาพหน่อยนะคะ</h2>
+    <p class="hint">โรงพยาบาลจะออกหน่วยตรวจที่ศูนย์ฯ ช่วง <b>11–15</b> และ <b>18–22 ม.ค. 2570</b> กำหนดขั้นต่ำ ${MIN} คน (นับเฉพาะสิทธิข้าราชการและผู้ชำระเงินเอง ไม่นับประกันสังคม) ใช้เวลาตอบประมาณ 2 นาที</p>
+    <div class="note">ดูรายการตรวจและค่าใช้จ่ายของแต่ละสิทธิได้ที่ปุ่ม <b>ค่าตรวจ</b> ด้านบนตลอดเวลา และกด <b>ย้อนกลับ</b> แก้คำตอบได้ทุกขั้น</div>
+    <label class="chk"><input type="checkbox" data-f="consent" ${s.consent ? 'checked' : ''}><span>ยินยอมให้ใช้ชื่อและเลขบัตรประชาชน เพื่อส่งรายชื่อลงทะเบียนตรวจกับโรงพยาบาลเท่านั้น ข้อมูลเปิดดูได้เฉพาะผู้รับผิดชอบโครงการ</span></label>`,
+    ok: () => s.consent || 'กรุณาติ๊กยินยอมก่อนเริ่มค่ะ' },
+  group: { t: 'กลุ่มงาน', html: () => `
+    <h2>ท่านอยู่กลุ่มงานไหน</h2><p class="hint">เลือกกลุ่ม แล้วรายชื่อในกลุ่มจะขึ้นให้เลือกในขั้นถัดไป</p>
+    <div class="grid">${GROUPS.map(g => opt('g', g, g, ROSTER.filter(r => r.g === g).length + ' คน')).join('')}</div>
+    <button class="opt ${s.g === SELF ? 'on' : ''}" style="margin-top:10px;border-style:dashed;border-color:var(--line)" data-act="selfall">ไม่พบชื่อ / ระบุชื่อเอง<small>ไม่แน่ใจกลุ่ม หรือไม่มีชื่อในรายชื่อ</small></button>`,
+    ok: () => !!s.g || 'กรุณาเลือกกลุ่มงาน' },
+  name: { t: 'ชื่อ', html: () => {
+    const list = ROSTER.filter(r => r.g === s.g && (!s.q || r.n.includes(s.q)));
+    const own = s.g === SELF;
+    return `<h2>${own ? 'ระบุชื่อของท่าน' : 'เลือกชื่อของท่าน'}</h2><p class="hint">${own ? 'กรอกชื่อ ตำแหน่ง และกลุ่มงาน' : esc(s.g)}</p>
+    ${own ? '' : `<div class="field"><input type="search" placeholder="พิมพ์ค้นหาชื่อ" data-f="q" value="${esc(s.q)}" aria-label="ค้นหาชื่อ"></div>
+    <div class="list">${list.map(r => `<button class="opt ${!s.manual && s.n === r.n ? 'on' : ''}" data-name="${esc(r.n)}">${esc(r.n)}<small>${esc(r.p)}</small></button>`).join('') || '<p class="hint">ไม่พบชื่อที่ค้นหา</p>'}
+    <button class="opt ${s.manual ? 'on' : ''}" style="border-style:dashed;border-color:${s.manual ? 'var(--brand)' : 'var(--line)'}" data-act="manual">ไม่พบชื่อ / ระบุชื่อเอง<small>กรอกชื่อและตำแหน่งเอง</small></button></div>`}
+    ${own ? `<div class="field"><label for="mg">กลุ่มงาน</label><input id="mg" data-f="gx" value="${esc(s.gx)}" placeholder="เช่น กลุ่มวัยเรียน"></div>` : ''}
+    ${s.manual ? `<div class="field" style="margin-top:14px"><label for="mn">ชื่อ-นามสกุล (พร้อมคำนำหน้า)</label><input id="mn" data-f="n" value="${esc(s.n)}"></div>
+    <div class="field"><label for="mp">ตำแหน่ง</label><input id="mp" data-f="p" value="${esc(s.p)}"></div>` : ''}`;
+  }, ok: () => (s.n.trim().length < 5) ? 'กรุณาเลือกหรือกรอกชื่อ' : (s.g === SELF && !s.gx.trim()) ? 'กรุณาระบุกลุ่มงาน' : true },
+  me: { t: 'ข้อมูลส่วนตัว', html: () => `
+    <h2>ข้อมูลสำหรับลงทะเบียน</h2><p class="hint">${esc(s.n)} · ${esc(s.p)}</p>
+    <div class="field"><label for="idn">เลขบัตรประชาชน 13 หลัก</label><input id="idn" inputmode="numeric" maxlength="13" data-f="id" value="${esc(s.id)}" autocomplete="off">
+      <div class="msg" id="idmsg" style="color:${thaiId(s.id) ? 'var(--ok)' : 'var(--bad)'}">${s.id.length === 13 ? (thaiId(s.id) ? '✓ เลขบัตรถูกต้อง' : 'เลขบัตรไม่ถูกต้อง กรุณาตรวจสอบ') : ''}</div></div>
+    <div class="field"><label>เพศ</label><div class="seg">${opt('sex', 'ชาย', 'ชาย')}${opt('sex', 'หญิง', 'หญิง')}</div></div>
+    <div class="field"><label>อายุ</label><div class="seg">${opt('age', 'ต่ำกว่า 35 ปี', 'ต่ำกว่า 35 ปี')}${opt('age', '35 ปีขึ้นไป', '35 ปีขึ้นไป')}</div></div>
+    <div class="field"><label for="ph">เบอร์โทรศัพท์ (ไม่บังคับ)</label><input id="ph" inputmode="tel" maxlength="10" data-f="ph" value="${esc(s.ph)}"></div>`,
+    ok: () => !thaiId(s.id) ? 'กรุณากรอกเลขบัตรประชาชนให้ถูกต้อง' : !s.sex ? 'กรุณาเลือกเพศ' : !s.age ? 'กรุณาเลือกช่วงอายุ' : (s.ph && !/^\d{9,10}$/.test(s.ph)) ? 'เบอร์โทรต้องเป็นตัวเลข 9–10 หลัก' : true },
+  right: { t: 'สิทธิ', html: () => `
+    <h2>สิทธิการตรวจสุขภาพของท่าน</h2><p class="hint">กด “ดูรายการตรวจ” เพื่อดูรายการและราคาของแต่ละสิทธิ</p>
+    <div class="list">${RIGHTS.map(r => `<div>${opt('right', r.k, r.t, r.d)}<button class="link" data-act="info" data-tab="${r.tab}">ดูรายการตรวจ ${esc(r.t)}</button></div>`).join('')}</div>
+    ${s.right ? `<div class="note warm">${estimate()}</div>` : ''}`,
+    ok: () => !!s.right || 'กรุณาเลือกสิทธิ' },
+  want: { t: 'ความประสงค์', html: () => `
+    <h2>ประสงค์ตรวจกับหน่วยออกตรวจครั้งนี้หรือไม่</h2><p class="hint">ตรวจที่ศูนย์อนามัยที่ 8 ไม่ต้องเดินทางไปโรงพยาบาล</p>
+    <div class="seg">${opt('want', 'yes', 'ประสงค์ตรวจ')}${opt('want', 'no', 'ไม่ประสงค์ตรวจ', 'เช่น ตรวจแล้ว / ตรวจที่อื่น')}</div>`,
+    ok: () => !!s.want || 'กรุณาเลือกคำตอบ' },
+  when: { t: 'วันที่สะดวก', html: () => `
+    <h2>ช่วงไหนสะดวกตรวจ</h2><p class="hint">ถ้าวันใดก็ได้ เลือกเป็นสัปดาห์ · ถ้ามีวันที่ติดภารกิจ เลือก “ขอระบุวันเอง”</p>
+    <div class="grid">${WHEN.map(w => opt('when', w.k, w.t, w.d)).join('')}</div>
+    ${s.when === 'pick' ? `<table class="days" style="margin-top:14px"><tbody>${DATES.map((d, i) => `<tr><td>${d.label}${i === 5 ? '' : ''}</td><td><span class="mini"><button class="${s.days[i] === 'y' ? 'y' : ''}" data-day="${i}" data-v="y">สะดวก</button><button class="${s.days[i] === 'n' ? 'n' : ''}" data-day="${i}" data-v="n">ไม่สะดวก</button></span></td></tr>`).join('')}</tbody></table>` : ''}`,
+    ok: () => !s.when ? 'กรุณาเลือกช่วงที่สะดวก' : (s.when === 'pick' && DATES.some((d, i) => !s.days[i])) ? 'กรุณาเลือกสะดวก/ไม่สะดวกให้ครบทุกวัน' : (s.when === 'pick' && !avail().length) ? 'ไม่มีวันที่สะดวกเลย หากไม่สะดวกตรวจ ย้อนกลับไปเลือก “ไม่ประสงค์ตรวจ” ได้ค่ะ' : true },
+  extra: { t: 'ตรวจเพิ่มเติม', html: () => `
+    <h2>สนใจตรวจเพิ่มเติมไหม (ไม่บังคับ)</h2><p class="hint">สำรวจความสนใจเบื้องต้น ชำระเงินเอง ข้าราชการเบิกคืนไม่ได้ · ★ ต้องไปตรวจที่โรงพยาบาล</p>
+    ${EXTRAS.filter(e => !e[2] || (e[2] === 'F' && s.sex === 'หญิง') || (e[2] === 'M' && s.sex === 'ชาย')).map(e => `<label class="chk"><input type="checkbox" data-ex="${esc(e[0])}" ${s.ex.includes(e[0]) ? 'checked' : ''}><span>${esc(e[0])}${e[3] ? ' ★' : ''}</span><em>${fmt(e[1])} บาท</em></label>`).join('')}
+    <div class="note warm" id="extot">รวมตรวจเพิ่ม ${fmt(exTotal())} บาท</div>`, ok: () => true },
+  review: { t: 'ตรวจทานและส่ง', html: () => {
+    const rows = [['ชื่อ', s.n], ['ตำแหน่ง / กลุ่ม', (s.p || '-') + ' · ' + grp()], ['เลขบัตรประชาชน', s.id], ['เพศ / อายุ', s.sex + ' · ' + s.age], ['เบอร์โทร', s.ph || '-'], ['สิทธิ', RIGHTS.find(r => r.k === s.right)?.t], ['ความประสงค์', s.want === 'yes' ? 'ประสงค์ตรวจ' : 'ไม่ประสงค์ตรวจ']];
+    if (s.want === 'yes') rows.push(['ช่วงที่เลือก', WHEN.find(w => w.k === s.when)?.t], ['วันที่สะดวก', avail().join(', ')], ['ตรวจเพิ่มเติม', s.ex.length ? s.ex.join(', ') + ` (รวม ${fmt(exTotal())} บาท)` : '-']);
+    return `<h2>ตรวจทานคำตอบ</h2><p class="hint">กด “ย้อนกลับ” เพื่อแก้ไขได้</p>
+    <table class="rev"><tbody>${rows.map(r => `<tr><th>${r[0]}</th><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>
+    ${s.want === 'yes' ? `<div class="note warm">${estimate()}</div>` : ''}
+    <div class="field"><label for="nt">หมายเหตุ / ข้อจำกัดเพิ่มเติม (ถ้ามี)</label><textarea id="nt" data-f="note">${esc(s.note)}</textarea></div>`;
+  }, ok: () => true }
+};
+
+// ---------- แสดงผล ----------
+function render() {
+  const app = $('app');
+  if (view === 'done') return renderDone(app);
+  if (view === 'admin') return renderAdmin(app);
+  const f = flow(); if (step >= f.length) step = f.length - 1;
+  const st = STEPS[f[step]], last = step === f.length - 1;
+  app.innerHTML = `<div class="prog"><i style="width:${Math.round((step + 1) / f.length * 100)}%"></i></div>
+    <div class="stepno">ขั้นที่ ${step + 1} จาก ${f.length} · ${st.t}</div>
+    ${live ? '' : '<div class="note" style="margin-top:0">หน้าตัวอย่าง: คำตอบที่ส่งจากหน้านี้เก็บไว้ในเครื่องนี้เท่านั้น</div>'}
+    ${st.html()}
+    <div class="msg" id="err">${esc(err)}</div>
+    <div class="nav">${step > 0 ? '<button class="btn sec" data-act="back">ย้อนกลับ</button>' : ''}
+      <button class="btn pri" data-act="${last ? 'submit' : 'next'}" ${busy ? 'disabled' : ''}>${last ? (busy ? 'กำลังส่ง…' : 'ส่งคำตอบ') : 'ถัดไป'}</button></div>`;
+}
+function renderDone(app) {
+  app.innerHTML = `<h2>ขอบคุณค่ะ บันทึกคำตอบแล้ว</h2>
+    <p class="hint">${esc(s.n)} · ${s.want === 'yes' ? 'สะดวก ' + esc(avail().join(', ')) : 'ไม่ประสงค์ตรวจ'}</p>
+    <p>ผู้รับผิดชอบจะแจ้งวันตรวจที่ยืนยันอีกครั้ง ระหว่างนี้ดูการเตรียมตัวก่อนตรวจได้เลย</p>
+    ${TABS.find(t => t.k === 'prep').html()}
+    <div class="nav"><button class="btn sec" data-act="again">แก้ไขคำตอบ</button><button class="btn pri" data-act="new">ตอบแทนคนอื่น</button></div>`;
+}
+function renderStrip() {
+  $('strip').innerHTML = [1, 2].map(w => `<div class="wk">สัปดาห์ที่ ${w}</div>` + DATES.filter(d => d.w === w).map(d => `<span>${d.d}<b>${d.n}</b></span>`).join('')).join('');
+}
+function openInfo(tab) {
+  $('tabs').innerHTML = TABS.map(t => `<button class="${t.k === tab ? 'on' : ''}" data-tabk="${t.k}">${t.t}</button>`).join('');
+  $('tabbody').innerHTML = TABS.find(t => t.k === tab).html();
+  $('tabbody').scrollTop = 0;
+  $('drawer').classList.add('open');
+}
+
+// ---------- ส่งคำตอบ ----------
+function payload() {
+  return { g: grp(), n: s.n.trim(), p: s.p.trim(), id: s.id, sex: s.sex, age: s.age, ph: s.ph,
+    r: RIGHTS.find(r => r.k === s.right).t, w: s.want === 'yes' ? 'ประสงค์ตรวจ' : 'ไม่ประสงค์ตรวจ',
+    when: s.want === 'yes' ? WHEN.find(w => w.k === s.when).t : '', days: avail().join(', '),
+    ex: s.want === 'yes' ? s.ex.join(', ') : '', cost: s.want === 'yes' ? exTotal() : 0, note: s.note.trim() };
+}
+function demoRows() { try { return JSON.parse(localStorage.getItem('hc70_demo') || '[]'); } catch (e) { return []; } }
+function submit() {
+  const d = payload(); busy = true; err = ''; render();
+  const done = () => { busy = false; view = 'done'; render(); window.scrollTo(0, 0); };
+  const fail = e => { busy = false; err = 'ส่งไม่สำเร็จ: ' + (e && e.message || e) + ' กรุณาลองอีกครั้ง'; render(); };
+  if (live) return api('submit', { d }).then(done, fail);
+  try { const rows = demoRows().filter(r => r.n !== d.n); d.t = new Date().toLocaleString('th-TH'); rows.push(d); localStorage.setItem('hc70_demo', JSON.stringify(rows)); } catch (e) {}
+  setTimeout(done, 400);
+}
+
+// ---------- หลังบ้าน ----------
+function renderAdmin(app) {
+  if (!adminRows) {
+    app.innerHTML = `<h2>หลังบ้าน</h2><p class="hint">${live ? 'ใส่รหัสผ่านผู้ดูแล' : 'หน้าตัวอย่าง: แสดงคำตอบที่ส่งจากเครื่องนี้ ใส่รหัสอะไรก็ได้'}</p>
+      <form id="pwf"><div class="field"><label for="pw">รหัสผ่าน</label><input id="pw" type="password" value="${esc(adminPw)}" autocomplete="current-password"></div>
+      <div class="msg">${esc(err)}</div><div class="nav"><button type="button" class="btn sec" data-act="home">กลับ</button><button class="btn pri" ${busy ? 'disabled' : ''}>${busy ? 'กำลังโหลด…' : 'เข้าดู'}</button></div></form>`;
+    return;
+  }
+  const R = adminRows, yes = R.filter(r => r.w === 'ประสงค์ตรวจ'), el = r => !/ประกันสังคม/.test(r.r);
+  const nEl = yes.filter(el).length, answered = new Set(R.map(r => r.n));
+  const missing = ROSTER.filter(r => !answered.has(r.n));
+  const per = DATES.map(d => ({ d, all: yes.filter(r => (r.days || '').includes(d.label)).length, el: yes.filter(r => el(r) && (r.days || '').includes(d.label)).length }));
+  const best = per.slice().sort((a, b) => b.el - a.el)[0];
+  const max = Math.max(MIN, ...per.map(p => p.all), 1);
+  app.innerHTML = `<h2>สรุปผลสำรวจ</h2><p class="hint">ตอบแล้ว ${answered.size} จาก ${ROSTER.length} คน${best && best.el ? ` · วันที่คนสะดวกมากที่สุด: <b>${best.d.label}</b> (${best.el} คน นับขั้นต่ำได้)` : ''}</p>
+    <div class="kpis">
+      <div class="kpi"><b>${R.length}</b><span>ผู้ตอบ</span></div>
+      <div class="kpi"><b>${yes.length}</b><span>ประสงค์ตรวจ</span></div>
+      <div class="kpi"><b style="color:${nEl >= MIN ? 'var(--ok)' : 'var(--acc)'}">${nEl}</b><span>นับขั้นต่ำได้ (เป้า ${MIN})</span></div>
+      <div class="kpi"><b>${missing.length}</b><span>ยังไม่ตอบ (ตามรายชื่อ)</span></div></div>
+    <p class="hint" style="margin-bottom:4px">แยกสิทธิ (ผู้ประสงค์ตรวจ): ${RIGHTS.map(r => `${r.t} ${yes.filter(x => x.r === r.t).length}`).join(' · ')}</p>
+    <h3>จำนวนคนที่สะดวกรายวัน (นับขั้นต่ำได้ / ทั้งหมด)</h3>
+    ${per.map(p => `<div class="bar"><span>${p.d.label}</span><div class="tr"><i style="width:${p.el / max * 100}%"></i><u style="left:${MIN / max * 100}%"></u></div><em style="color:${p.el >= MIN ? 'var(--ok)' : 'var(--mute)'}">${p.el} / ${p.all}</em></div>`).join('')}
+    <p class="hint">เส้นสีส้ม = ขั้นต่ำ ${MIN} คน</p>
+    <h3>ยังไม่ตอบ</h3>
+    <div class="miss">${GROUPS.map(g => { const m = missing.filter(r => r.g === g); return m.length ? `<div><b>${esc(g)}</b> (${m.length})<br>${m.map(r => esc(r.n)).join('<br>')}</div>` : ''; }).join('') || '<p>ตอบครบทุกคนแล้ว</p>'}</div>
+    <h3>รายชื่อผู้ตอบ</h3>
+    <div class="nav" style="position:static"><button class="btn pri" data-act="copy">คัดลอกตาราง (วางใน Excel ได้)</button><button class="btn sec" data-act="reload">รีเฟรช</button></div>
+    <div class="msg" id="cpmsg"></div>
+    <div class="scroll"><table class="at"><thead><tr>${COLS.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>
+    ${R.map(r => `<tr>${COLS.map(c => `<td>${esc(r[c[0]])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="nav" style="position:static"><button class="btn sec" data-act="home">กลับหน้าแบบสำรวจ</button></div>`;
+}
+const COLS = [['t', 'เวลา'], ['g', 'กลุ่ม'], ['n', 'ชื่อ-สกุล'], ['p', 'ตำแหน่ง'], ['id', 'เลขบัตร'], ['sex', 'เพศ'], ['age', 'อายุ'], ['ph', 'โทร'], ['r', 'สิทธิ'], ['w', 'ประสงค์'], ['when', 'ช่วง'], ['days', 'วันที่สะดวก'], ['ex', 'ตรวจเพิ่ม'], ['cost', 'ค่าตรวจเพิ่ม'], ['note', 'หมายเหตุ']];
+function loadAdmin() {
+  busy = true; err = ''; render();
+  const ok = rows => { busy = false; adminRows = rows || []; render(); };
+  if (live) return api('admin', { pw: adminPw }).then(ok, e => { busy = false; err = (e && e.message) || 'รหัสผ่านไม่ถูกต้อง'; render(); });
+  setTimeout(() => ok(demoRows()), 200);
+}
+
+// ---------- เหตุการณ์ ----------
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.act;
+  if (b.dataset.tabk) return openInfo(b.dataset.tabk);
+  if (a === 'info') return openInfo(b.dataset.tab);
+  if (a === 'close') return $('drawer').classList.remove('open');
+  if (b.dataset.pick) {
+    const f = b.dataset.pick, v = b.dataset.val;
+    if (f === 'g' && s.g !== v) { s.n = ''; s.p = ''; s.q = ''; s.manual = false; }
+    s[f] = v; err = ''; return render();
+  }
+  if (b.dataset.name) { const r = ROSTER.find(x => x.n === b.dataset.name); s.n = r.n; s.p = r.p; s.manual = false; s.sex = s.sex || guessSex(r.n); err = ''; return render(); }
+  if (a === 'manual') { s.manual = true; s.n = ''; s.p = ''; return render(); }
+  if (a === 'selfall') { s.g = SELF; s.manual = true; s.n = ''; s.p = ''; s.q = ''; err = ''; step = flow().indexOf('name'); render(); return window.scrollTo(0, 0); }
+  if (b.dataset.day) { s.days[b.dataset.day] = b.dataset.v; err = ''; return render(); }
+  if (a === 'next') { const r = STEPS[flow()[step]].ok(); if (r !== true) { err = r; return render(); } err = ''; step++; render(); return window.scrollTo(0, 0); }
+  if (a === 'back') { err = ''; step = Math.max(0, step - 1); render(); return window.scrollTo(0, 0); }
+  if (a === 'submit') return busy ? null : submit();
+  if (a === 'again') { view = 'form'; step = flow().length - 1; return render(); }
+  if (a === 'new') { s = blank(); step = 0; view = 'form'; return render(); }
+  if (a === 'admin') { view = 'admin'; err = ''; adminRows = null; render(); return window.scrollTo(0, 0); }
+  if (a === 'home') { view = 'form'; err = ''; return render(); }
+  if (a === 'reload') return loadAdmin();
+  if (a === 'boot') return boot();
+  if (a === 'copy') {
+    const tsv = [COLS.map(c => c[1]).join('\t')].concat(adminRows.map(r => COLS.map(c => String(r[c[0]] ?? '').replace(/\s+/g, ' ')).join('\t'))).join('\n');
+    navigator.clipboard.writeText(tsv).then(() => $('cpmsg').textContent = 'คัดลอกแล้ว วางใน Excel หรือ Google Sheet ได้เลย', () => $('cpmsg').textContent = 'คัดลอกไม่สำเร็จ ใช้ข้อมูลใน Google Sheet แทนได้');
+  }
+});
+document.addEventListener('input', e => {
+  const el = e.target, f = el.dataset.f;
+  if (el.dataset.ex !== undefined) {
+    const n = el.dataset.ex; s.ex = el.checked ? s.ex.concat(n) : s.ex.filter(x => x !== n);
+    const t = $('extot'); if (t) t.textContent = 'รวมตรวจเพิ่ม ' + fmt(exTotal()) + ' บาท'; return;
+  }
+  if (!f) return;
+  if (f === 'consent') { s.consent = el.checked; return; }
+  if (f === 'id' || f === 'ph') { el.value = el.value.replace(/\D/g, ''); }
+  s[f] = el.value;
+  if (f === 'id') { const m = $('idmsg'); m.textContent = s.id.length === 13 ? (thaiId(s.id) ? '✓ เลขบัตรถูกต้อง' : 'เลขบัตรไม่ถูกต้อง กรุณาตรวจสอบ') : ''; m.style.color = thaiId(s.id) ? 'var(--ok)' : 'var(--bad)'; }
+  if (f === 'q') { const pos = el.selectionStart; render(); const q = document.querySelector('[data-f=q]'); q.focus(); q.setSelectionRange(pos, pos); }
+});
+document.addEventListener('submit', e => { if (e.target.id === 'pwf') { e.preventDefault(); adminPw = $('pw').value; loadAdmin(); } });
+$('drawer').addEventListener('click', e => { if (e.target.id === 'drawer') $('drawer').classList.remove('open'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('drawer').classList.remove('open'); });
+
+renderStrip();
+function boot() {
+  if (!live) { $('app').innerHTML = '<div class="note warm">ยังไม่ได้ใส่ลิงก์เว็บแอป Google Apps Script ในไฟล์ config.js</div>'; return; }
+  $('app').innerHTML = '<p class="hint">กำลังโหลดรายชื่อเจ้าหน้าที่…</p>';
+  api('roster', {}).then(list => {
+    ROSTER = list || []; GROUPS = [...new Set(ROSTER.map(r => r.g))]; render();
+  }, e => {
+    $('app').innerHTML = `<div class="note warm">โหลดรายชื่อไม่สำเร็จ (${esc(e.message)})</div><div class="nav"><button class="btn pri" data-act="boot">ลองใหม่</button></div>`;
+  });
+}
+boot();
+}
+</script>
+</body>
+</html>
